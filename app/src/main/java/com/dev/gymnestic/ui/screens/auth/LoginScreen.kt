@@ -44,13 +44,9 @@ import org.koin.androidx.compose.koinViewModel
 fun LoginScreen(
     viewModel: AuthViewModel = koinViewModel(),
     onNavigateToSignUp: () -> Unit,
-    onLoginSuccess: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(state.isAuthenticated) {
-        if (state.isAuthenticated) onLoginSuccess()
-    }
 
     Box(
         modifier = Modifier
@@ -146,9 +142,10 @@ fun LoginScreen(
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SocialLoginCircle(label = "f", onClick = onLoginSuccess)
-                SocialLoginCircle(label = "g⁺", onClick = onLoginSuccess)
-                SocialLoginCircle(label = "𝕏", onClick = onLoginSuccess)
+                SocialLoginCircle(label = "f", onClick = { viewModel.loginWithSocial("Roberto") })
+                SocialLoginCircle(label = "g⁺", onClick = { viewModel.loginWithSocial("Roberto") })
+                SocialLoginCircle(label = "𝕏", onClick = { viewModel.loginWithSocial("Roberto") })
+
             }
 
             Spacer(modifier = Modifier.weight(1f))

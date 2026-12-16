@@ -1,5 +1,8 @@
 package com.dev.gymnestic.di
 
+import androidx.room.Room
+import com.dev.gymnestic.data.local.GymnesticDatabase
+import com.dev.gymnestic.data.local.SessionManager
 import com.dev.gymnestic.data.repository.AuthRepositoryImpl
 import com.dev.gymnestic.data.repository.GymnesticRepositoryImpl
 import com.dev.gymnestic.data.repository.OnboardingRepositoryImpl
@@ -15,6 +18,7 @@ import com.dev.gymnestic.ui.screens.onboarding.OnboardingViewModel
 import com.dev.gymnestic.ui.screens.profile.ProfileViewModel
 import com.dev.gymnestic.ui.screens.statistic.StatisticViewModel
 import com.dev.gymnestic.ui.screens.wellness.WellnessViewModel
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
@@ -60,8 +64,24 @@ val mainFitnessModule = module {
     viewModelOf(::WellnessViewModel)
 }
 
+val localPersistenceModule = module {
+    // DataStore SessionManager
+    single { SessionManager(androidContext()) }
+
+    // Room Database & DAO
+    single {
+        Room.databaseBuilder(
+            androidContext(),
+            GymnesticDatabase::class.java,
+            "gymnestic_db"
+        ).build()
+    }
+    single { get<GymnesticDatabase>().gymnesticDao() }
+}
+
 // Complete App Modules List for GymnesticApp.kt
 val appModules = listOf(
+    localPersistenceModule,
     onboardingModule,
     authModule,
     mainFitnessModule

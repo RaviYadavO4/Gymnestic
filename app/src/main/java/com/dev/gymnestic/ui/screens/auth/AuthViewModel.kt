@@ -64,4 +64,13 @@ class AuthViewModel(
             }
         }
     }
+
+    fun loginWithSocial(providerName: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            loginUseCase(providerName, "social_pass")
+            _uiState.update { it.copy(isLoading = false, isAuthenticated = true) }
+        }
+    }
+
 }

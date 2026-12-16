@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.devtools.ksp)
 }
 
 android {
@@ -58,9 +59,17 @@ dependencies {
     // Navigation
     implementation("androidx.navigation:navigation-compose:2.10.2")
 
-    // Koin for Android & Jetpack Compose
-    implementation("io.insert-koin:koin-android:4.2.2")
-    implementation("io.insert-koin:koin-androidx-compose:4.2.2")
+    // Room Local Database with KSP
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+
+    // Preferences DataStore
+    implementation(libs.androidx.datastore.preferences)
+
+    // Koin DI
+    implementation(libs.koin.android)
+    implementation(libs.koin.androidx.compose)
 
     testImplementation("io.insert-koin:koin-test:4.0.0")
     testImplementation("io.insert-koin:koin-test-junit4:4.0.0")
