@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 class GymnesticRepositoryImpl(
     private val dao: GymnesticDao,
@@ -18,7 +19,7 @@ class GymnesticRepositoryImpl(
 ) : GymnesticRepository {
 
     init {
-        // Seed initial goals into Room Database only on first launch
+        // Seed initial daily goals into Room Database only on first launch
         CoroutineScope(Dispatchers.IO).launch {
             if (dao.getGoalsCount() == 0) {
                 dao.insertGoals(
@@ -34,14 +35,14 @@ class GymnesticRepositoryImpl(
         }
     }
 
-    override fun getHomeDashboard(): Flow<HomeDashboard> = sessionManager.userName.map { savedName ->
+    override fun getHomeDashboard(): Flow<HomeDashboard> = sessionManager.profileData.map { stored ->
         HomeDashboard(
-            userName = savedName,
+            userName = stored.fullName.substringBefore(" "),
             currentDate = "Monday, 21 August 2020",
             statusPoints = listOf(0.2f, 0.55f, 0.25f, 0.75f, 0.85f),
             bpm = 78,
             kkal = 340,
-            weight = 120,
+            weight = stored.weightKg, // Syncs automatically when updated in Profile
             programs = listOf(
                 ActivityProgram("1", "Training for\nBeginner", 1, R.drawable.img_activity_beginner),
                 ActivityProgram("2", "Build Your\nBody", 2, R.drawable.img_activity_build),
@@ -68,18 +69,6 @@ class GymnesticRepositoryImpl(
         )
     }
 
-    override fun getArticles(): Flow<List<ArticleItem>> = dao.observeLikedArticles().map { likedList ->
-        val likedMap = likedList.associate { it.articleId to it.isLiked }
-        baseArticles().map { article ->
-            article.copy(isLiked = likedMap[article.id] ?: article.isLiked)
-        }
-    }
-
-    override suspend fun toggleArticleLike(articleId: String) {
-        val currentLiked = getArticles().first().find { it.id == articleId }?.isLiked ?: false
-        dao.upsertArticleLike(LikedArticleEntity(articleId, !currentLiked))
-    }
-
     override fun getProgressStats(): Flow<ProgressStats> = flowOf(
         ProgressStats(
             percentage = 89,
@@ -103,14 +92,40 @@ class GymnesticRepositoryImpl(
         )
     )
 
-    override fun getUserProfile(): Flow<UserProfile> = sessionManager.userName.map { savedName ->
+    override fun getArticles(): Flow<List<ArticleItem>> = dao.observeLikedArticles().map { likedList ->
+        val likedMap = likedList.associate { it.articleId to it.isLiked }
+        baseArticles().map { article ->
+            article.copy(isLiked = likedMap[article.id] ?: article.isLiked)
+        }
+    }
+
+    override suspend fun toggleArticleLike(articleId: String) {
+        val currentLiked = getArticles().first().find { it.id == articleId }?.isLiked ?: false
+        dao.upsertArticleLike(LikedArticleEntity(articleId, !currentLiked))
+    }
+
+    override fun getUserProfile(): Flow<UserProfile> = sessionManager.profileData.map { stored ->
+        val heightMeters = (stored.heightCm / 100f).coerceAtLeast(0.5f)
+        val rawBmi = stored.weightKg / (heightMeters * heightMeters)
+        val bmiRounded = (rawBmi * 10f).roundToInt() / 10f
+        val category = when {
+            bmiRounded < 18.5f -> "Underweight"
+            bmiRounded < 25.0f -> "Healthy / Normal"
+            bmiRounded < 30.0f -> "Overweight"
+            else -> "Obese"
+        }
+
         UserProfile(
-            fullName = if (savedName == "Roberto") "Roberto Luigie" else savedName,
-            role = "UI/UX Designer",
+            fullName = stored.fullName,
+            role = stored.role,
             phone = "+62 883 098 267 980",
             level = "BEGINNER",
             avatarRes = R.drawable.img_profile_avatar,
-            aboutMe = "A wonderful serenity has taken possession of my entire soul, like these sweet mornings of spring which I enjoy whole heart with entire soul.",
+            aboutMe = stored.aboutMe,
+            weightKg = stored.weightKg,
+            heightCm = stored.heightCm,
+            bmiScore = bmiRounded,
+            bmiCategory = category,
             skills = listOf("Sprint", "Weighlifting", "Barbell", "Cabble"),
             facebookHandle = "@RobertoLuigi",
             twitterHandle = "@Roberto123",
@@ -118,17 +133,78 @@ class GymnesticRepositoryImpl(
         )
     }
 
+    override suspend fun updateUserProfile(
+        fullName: String,
+        role: String,
+        aboutMe: String,
+        weightKg: Int,
+        heightCm: Float
+    ) {
+        sessionManager.updateProfileDetails(fullName, role, aboutMe, weightKg, heightCm)
+    }
+
     override fun getFoodAnalyticsList(): Flow<List<FoodItem>> = flowOf(
         listOf(
-            FoodItem("Strawberry", "GOOD", R.drawable.img_food_strawberry, listOf("Vitamin C", "32 calories", "0.7 gram protein", "4.9 gram sugar", "2 gram fiber"), listOf("Vitamin C", "32 calories", "0.7 gram protein")),
-            FoodItem("Kiwi", "GOOD", R.drawable.img_food_kiwi, listOf("Vitamin C", "32 calories", "0.7 gram protein", "4.9 gram sugar", "2 gram fiber"), listOf("Vitamin C", "32 calories", "0.7 gram protein", "4.9 gram sugar", "2 gram fiber")),
-            FoodItem("Tomato", "BAD", R.drawable.img_food_tomato, listOf("Vitamin C", "32 calories", "0.7 gram protein", "4.9 gram sugar", "2 gram fiber"), listOf("Vitamin C", "32 calories", "0.7 gram protein"))
+            FoodItem(
+                name = "Strawberry",
+                status = "GOOD",
+                imageRes = R.drawable.img_food_strawberry,
+                leftNutrients = listOf("Vitamin C", "32 calories", "0.7 gram protein", "4.9 gram sugar", "2 gram fiber"),
+                rightNutrients = listOf("Vitamin C", "32 calories", "0.7 gram protein")
+            ),
+            FoodItem(
+                name = "Kiwi",
+                status = "GOOD",
+                imageRes = R.drawable.img_food_kiwi,
+                leftNutrients = listOf("Vitamin C", "32 calories", "0.7 gram protein", "4.9 gram sugar", "2 gram fiber"),
+                rightNutrients = listOf("Vitamin C", "32 calories", "0.7 gram protein", "4.9 gram sugar", "2 gram fiber")
+            ),
+            FoodItem(
+                name = "Tomato",
+                status = "BAD",
+                imageRes = R.drawable.img_food_tomato,
+                leftNutrients = listOf("Vitamin C", "32 calories", "0.7 gram protein", "4.9 gram sugar", "2 gram fiber"),
+                rightNutrients = listOf("Vitamin C", "32 calories", "0.7 gram protein")
+            )
         )
     )
 
     private fun baseArticles() = listOf(
-        ArticleItem("1", "10 Principels to\nPack on Muscle", "@authorName", "546 view", "06 August 2020", true, R.drawable.img_article_1, R.drawable.img_article_header, "A wonderful serenity has taken possession of my entire soul, like these sweet mornings of spring which I enjoy with my whole heart.", "I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine."),
-        ArticleItem("2", "The Way to Make\nYour Dream", "@authorName", "812 view", "10 August 2020", false, R.drawable.img_article_2, R.drawable.img_article_header, "A wonderful serenity has taken possession of my entire soul, like these sweet mornings of spring.", "I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine."),
-        ArticleItem("3", "Best Breakfast to\nBuild Body", "@authorName", "1.2k view", "15 August 2020", true, R.drawable.img_article_3, R.drawable.img_article_header, "Start your morning with high protein and balanced nutrition for muscle recovery.", "I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine.")
+        ArticleItem(
+            id = "1",
+            title = "10 Principels to\nPack on Muscle",
+            author = "@authorName",
+            views = "546 view",
+            date = "06 August 2020",
+            isLiked = true,
+            thumbnailRes = R.drawable.img_article_1,
+            headerImageRes = R.drawable.img_article_header,
+            summary = "A wonderful serenity has taken possession of my entire soul, like these sweet mornings of spring which I enjoy with my whole heart.",
+            fullContent = "I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine."
+        ),
+        ArticleItem(
+            id = "2",
+            title = "The Way to Make\nYour Dream",
+            author = "@authorName",
+            views = "812 view",
+            date = "10 August 2020",
+            isLiked = false,
+            thumbnailRes = R.drawable.img_article_2,
+            headerImageRes = R.drawable.img_article_header,
+            summary = "A wonderful serenity has taken possession of my entire soul, like these sweet mornings of spring.",
+            fullContent = "I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine."
+        ),
+        ArticleItem(
+            id = "3",
+            title = "Best Breakfast to\nBuild Body",
+            author = "@authorName",
+            views = "1.2k view",
+            date = "15 August 2020",
+            isLiked = true,
+            thumbnailRes = R.drawable.img_article_3,
+            headerImageRes = R.drawable.img_article_header,
+            summary = "Start your morning with high protein and balanced nutrition for muscle recovery.",
+            fullContent = "I am alone, and feel the charm of existence in this spot, which was created for the bliss of souls like mine."
+        )
     )
 }
