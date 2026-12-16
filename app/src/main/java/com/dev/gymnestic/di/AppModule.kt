@@ -50,6 +50,7 @@ val mainFitnessModule = module {
     factoryOf(::ToggleArticleLikeUseCase)
     factoryOf(::GetUserProfileUseCase)
     factoryOf(::GetFoodAnalyticsUseCase)
+    factoryOf(::UpdateUserProfileUseCase)
 
     // MVVM ViewModels
     viewModelOf(::HomeViewModel)

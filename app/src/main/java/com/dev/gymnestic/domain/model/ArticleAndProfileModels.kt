@@ -20,9 +20,12 @@ data class UserProfile(
     val level: String,
     val avatarRes: Int,
     val aboutMe: String,
+    val weightKg: Int,
+    val heightCm: Float,
+    val bmiScore: Float,
+    val bmiCategory: String,
     val skills: List<String>,
     val facebookHandle: String,
     val twitterHandle: String,
     val youtubeHandle: String
 )
-

@@ -23,3 +23,16 @@ class GetUserProfileUseCase(
     operator fun invoke(): Flow<UserProfile> = repository.getUserProfile()
 }
 
+class UpdateUserProfileUseCase(
+    private val repository: GymnesticRepository
+) {
+    suspend operator fun invoke(
+        fullName: String,
+        role: String,
+        aboutMe: String,
+        weightKg: Int,
+        heightCm: Float
+    ) {
+        repository.updateUserProfile(fullName, role, aboutMe, weightKg, heightCm)
+    }
+}
