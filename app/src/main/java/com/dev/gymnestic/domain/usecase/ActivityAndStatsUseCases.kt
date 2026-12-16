@@ -22,3 +22,14 @@ class GetProgressStatsUseCase(
 ) {
     operator fun invoke(): Flow<ProgressStats> = repository.getProgressStats()
 }
+
+class AddDailyGoalUseCase(
+    private val repository: GymnesticRepository
+) {
+    suspend operator fun invoke(time: String, task: String) {
+        if (time.isNotBlank() && task.isNotBlank()) {
+            repository.addDailyGoal(time.trim(), task.trim())
+        }
+    }
+}
+

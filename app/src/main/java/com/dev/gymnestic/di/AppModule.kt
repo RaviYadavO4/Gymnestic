@@ -25,14 +25,12 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-// Phase 2: Onboarding & Splash
 val onboardingModule = module {
     singleOf(::OnboardingRepositoryImpl) bind OnboardingRepository::class
     factoryOf(::GetOnboardingPagesUseCase)
     viewModelOf(::OnboardingViewModel)
 }
 
-// Phase 3: Authentication (Login & SignUp)
 val authModule = module {
     singleOf(::AuthRepositoryImpl) bind AuthRepository::class
     factoryOf(::LoginUseCase)
@@ -40,15 +38,13 @@ val authModule = module {
     viewModelOf(::AuthViewModel)
 }
 
-// Phase 4-7: Core Fitness, Stats, Articles, Profile & Wellness
 val mainFitnessModule = module {
-    // Single Source of Truth Repository
     singleOf(::GymnesticRepositoryImpl) bind GymnesticRepository::class
 
-    // Domain UseCases
     factoryOf(::GetHomeDashboardUseCase)
     factoryOf(::GetDailyGoalsUseCase)
     factoryOf(::ToggleGoalUseCase)
+    factoryOf(::AddDailyGoalUseCase)
     factoryOf(::GetProgressStatsUseCase)
     factoryOf(::GetArticlesUseCase)
     factoryOf(::ToggleArticleLikeUseCase)
@@ -79,7 +75,6 @@ val localPersistenceModule = module {
     single { get<GymnesticDatabase>().gymnesticDao() }
 }
 
-// Complete App Modules List for GymnesticApp.kt
 val appModules = listOf(
     localPersistenceModule,
     onboardingModule,

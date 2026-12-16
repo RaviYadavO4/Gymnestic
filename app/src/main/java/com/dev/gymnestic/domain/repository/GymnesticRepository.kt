@@ -12,4 +12,7 @@ interface GymnesticRepository {
     suspend fun toggleArticleLike(articleId: String)
     fun getUserProfile(): Flow<UserProfile>
     fun getFoodAnalyticsList(): Flow<List<FoodItem>>
+
+    suspend fun addDailyGoal(time: String, task: String)
+
 }

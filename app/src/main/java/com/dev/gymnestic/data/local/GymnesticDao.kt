@@ -17,6 +17,9 @@ interface GymnesticDao {
     suspend fun getGoalsCount(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSingleGoal(goal: DailyGoalEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGoals(goals: List<DailyGoalEntity>)
 
     @Query("UPDATE daily_goals SET isCompleted = NOT isCompleted WHERE id = :goalId")
