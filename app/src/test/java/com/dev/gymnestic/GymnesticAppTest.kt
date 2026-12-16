@@ -34,10 +34,12 @@ class GymnesticAppTest {
                 android.content.Context::class,
                 android.app.Application::class,
                 com.dev.gymnestic.data.local.SessionManager::class,
-                com.dev.gymnestic.data.local.GymnesticDao::class
+                com.dev.gymnestic.data.local.GymnesticDao::class,
+                com.dev.gymnestic.data.sensor.StepSensorManager::class
             )
         )
     }
+
 
 
     @Test
@@ -78,6 +80,8 @@ class GymnesticAppTest {
         val allGoals = fakeRepo.getDailyGoals().first()
         assertTrue(allGoals.any { it.task == "100 Squats" })
     }
+
+
 }
 
 // Clean Architecture Fake Repositories for Fast Unit Testing

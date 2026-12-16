@@ -6,6 +6,7 @@ import com.dev.gymnestic.data.local.SessionManager
 import com.dev.gymnestic.data.repository.AuthRepositoryImpl
 import com.dev.gymnestic.data.repository.GymnesticRepositoryImpl
 import com.dev.gymnestic.data.repository.OnboardingRepositoryImpl
+import com.dev.gymnestic.data.sensor.StepSensorManager
 import com.dev.gymnestic.domain.repository.AuthRepository
 import com.dev.gymnestic.domain.repository.GymnesticRepository
 import com.dev.gymnestic.domain.repository.OnboardingRepository
@@ -74,6 +75,8 @@ val localPersistenceModule = module {
         ).build()
     }
     single { get<GymnesticDatabase>().gymnesticDao() }
+
+    single { StepSensorManager(androidContext()) }
 }
 
 val appModules = listOf(
